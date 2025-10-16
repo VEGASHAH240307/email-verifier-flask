@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Verifier</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f7f6; margin: 0; }
+        .container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; width: 90%; max-width: 450px; }
+        h2 { color: #333; }
+        input { width: 80%; padding: 12px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+        button { padding: 12px 24px; border: none; background-color: #007bff; color: white; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 20px; text-align: left; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Email Verifier & Spam Checker</h2>
+        <p>Enter an email address to check its validity.</p>
+        <input type="email" id="emailInput" placeholder="e.g., contact@example.com">
+        <button onclick="checkEmail()">Check Email</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function checkEmail() {
+            const email = document.getElementById('emailInput').value;
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p><em>Checking...</em></p>';
+
+            if (!email) {
+                resultDiv.innerHTML = '<p style="color: red;">Please enter an email address.</p>';
+                return;
+            }
+
+            try {
+                const response = await fetch('/verify-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email }),
+                });
+
+                const data = await response.json();
+                
+                let output = '<h4>Verification Results:</h4>';
+                
+                if (data.email_address) {
+                   output += `<p><strong>Deliverability:</strong> ${data.email_deliverability.status}</p>`;
+                   output += `<p><strong>Is Valid Format:</strong> ${data.is_format_valid}</p>`;
+                   output += `<p><strong>Is Disposable:</strong> ${data.is_disposable}</p>`;
+                   output += `<p><strong>Is Role Account:</strong> ${data.is_role}</p>`;
+                } else {
+                   // CORRECTED LINE: Look for the 'message' inside the error object.
+                   output = `<p style="color: red;">Error: ${data.error.message || 'Could not verify email.'}</p>`;
+                }
+
+                resultDiv.innerHTML = output;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;">A server error occurred.</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
